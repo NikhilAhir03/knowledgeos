@@ -1,0 +1,34 @@
+[project]
+name = "knowledgeos-backend"
+version = "1.0.0"
+description = "KnowledgeOS API: multi-tenant RAG platform"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+# One event loop for the whole run, so the asyncpg pool is never shared across loops.
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+filterwarnings = ["error::RuntimeWarning"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["."]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC", "S", "RUF"]
+ignore = [
+    "B008",  # FastAPI's Depends() in argument defaults
+    "S105",  # fires on any name containing "token", e.g. token_type="access"
+    "S106",
+]
+
+[tool.ruff.lint.isort]
+# The local alembic/ directory would otherwise shadow the alembic package.
+known-third-party = ["alembic"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "E402"]
+"alembic/*" = ["E402"]

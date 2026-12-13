@@ -1,0 +1,9 @@
+# Everything public goes to the web app. The API, its /metrics endpoint, Postgres and
+# Redis are not routed here, so they are unreachable from outside the machine.
+{$SITE_ADDRESS} {
+	encode gzip
+	reverse_proxy web:3000 {
+		# Pass answer tokens through as they arrive instead of buffering them.
+		flush_interval -1
+	}
+}

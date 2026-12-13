@@ -1,0 +1,107 @@
+# Production on a single machine: HTTPS in front, nothing but the web app reachable
+# from outside. See DEPLOY.md. This file has not been run end to end by its author;
+# treat the first deployment as a test.
+#
+#   docker compose -f docker-compose.prod.yml up -d --build
+
+x-backend: &backend
+  build:
+    context: ./backend
+    args:
+      INSTALL_DEV: "false"
+  env_file: .env
+  environment: &backend-env
+    ENVIRONMENT: production
+    DATABASE_URL: postgresql+asyncpg://knowledgeos:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/knowledgeos
+    REDIS_URL: redis://redis:6379/0
+    STORAGE_DIR: /data/uploads
+    RATE_LIMIT_BACKEND: redis
+    TRUST_FORWARDED_FOR: "true"
+    LOG_FORMAT: json
+  volumes:
+    - uploads:/data/uploads
+  restart: unless-stopped
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: knowledgeos
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: knowledgeos
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U knowledgeos -d knowledgeos"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # Runs once per deploy and exits. Kept out of the API's start command so that
+  # several API containers never race to apply the same migration.
+  migrate:
+    <<: *backend
+    command: alembic upgrade head
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    <<: *backend
+    # More than one process, so rate limits must be shared: hence Redis above.
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  worker:
+    <<: *backend
+    command: python -m app.worker
+    healthcheck:
+      disable: true
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    build: ./frontend
+    environment:
+      BACKEND_URL: http://api:8000
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  # The only container with published ports. Obtains and renews the certificate itself.
+  caddy:
+    image: caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env, e.g. knowledge.example.com}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  uploads:
+  caddy_data:
+  caddy_config:

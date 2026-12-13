@@ -1,0 +1,27 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Uploaded files (local development)
+data/
+
+# Node (frontend arrives in Week 4)
+node_modules/
+.next/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store

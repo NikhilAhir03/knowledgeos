@@ -1,0 +1,88 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: knowledgeos
+      POSTGRES_PASSWORD: knowledgeos
+      POSTGRES_DB: knowledgeos
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U knowledgeos -d knowledgeos"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Rate-limit counters, shared by every API process. (The job queue and the answer
+  # cache live in Postgres on purpose: see "Design decisions" in the README.)
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: &backend-build
+      context: ./backend
+      args:
+        INSTALL_DEV: "true"
+    env_file: .env
+    environment: &backend-env
+      # Inside the compose network the hosts are service names, not localhost.
+      DATABASE_URL: postgresql+asyncpg://knowledgeos:knowledgeos@db:5432/knowledgeos
+      REDIS_URL: redis://redis:6379/0
+      STORAGE_DIR: /data/uploads
+      RATE_LIMIT_BACKEND: redis
+      # Requests arrive via the web container, which passes the browser's address on.
+      TRUST_FORWARDED_FOR: "true"
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    volumes: &backend-volumes
+      - ./backend:/app
+      - uploads:/data/uploads
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Ingestion: claims jobs from Postgres, parses, chunks, embeds. Scale it with
+  # `docker compose up -d --scale worker=3`; workers never take the same job.
+  worker:
+    build: *backend-build
+    env_file: .env
+    environment: *backend-env
+    command: python -m app.worker
+    volumes: *backend-volumes
+    healthcheck:
+      disable: true
+    depends_on:
+      api:
+        condition: service_started
+
+  # The web app. The browser only ever talks to this; it holds the session cookies
+  # and forwards API calls to `api` over the internal network.
+  web:
+    build: ./frontend
+    environment:
+      BACKEND_URL: http://api:8000
+      # Local runs are plain http. Remove this once the app is served over HTTPS.
+      COOKIE_SECURE: "false"
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_started
+
+volumes:
+  pgdata:
+  uploads:

@@ -1,0 +1,40 @@
+{"id": "L01", "type": "lookup", "question": "How many days of paid annual leave does an employee receive?", "source": ["leave.md", "Annual leave"], "facts": ["24 days"]}
+{"id": "L02", "type": "lookup", "question": "How many days of sick leave do employees have per year?", "source": ["leave.md", "Sick leave"], "facts": ["10 days"]}
+{"id": "L03", "type": "lookup", "question": "How many public holidays does the company observe?", "source": ["leave.md", "Public holidays"], "facts": ["12 public holidays"]}
+{"id": "L04", "type": "lookup", "question": "Within how many days must expense claims be submitted?", "source": ["expenses.md", "Submitting claims"], "facts": ["30 days"]}
+{"id": "L05", "type": "lookup", "question": "What is the home office allowance?", "source": ["expenses.md", "Home office equipment"], "facts": ["25000 rupees"]}
+{"id": "L06", "type": "lookup", "question": "How often are passwords rotated?", "source": ["security.md", "Passwords"], "facts": ["90 days"]}
+{"id": "L07", "type": "lookup", "question": "Within how many hours must a lost device be reported?", "source": ["security.md", "Devices"], "facts": ["24 hours"]}
+{"id": "L08", "type": "lookup", "question": "How many days per week may staff work remotely?", "source": ["remote-work.md", "Remote days"], "facts": ["3 days per week"]}
+{"id": "L09", "type": "lookup", "question": "What are the core hours?", "source": ["remote-work.md", "Core hours"], "facts": ["11:00 to 16:00"]}
+{"id": "L10", "type": "lookup", "question": "When does on-call handover happen?", "source": ["oncall.md", "Rotation"], "facts": ["Monday at 10:00"]}
+{"id": "L11", "type": "lookup", "question": "How much is the on-call allowance per week?", "source": ["oncall.md", "Compensation"], "facts": ["5000 rupees"]}
+{"id": "L12", "type": "lookup", "question": "How many users does the Team plan include?", "source": ["product-faq.md", "Plans"], "facts": ["50 users"]}
+{"id": "L13", "type": "lookup", "question": "On which plan is SAML single sign-on available?", "source": ["product-faq.md", "Single sign-on"], "facts": ["Enterprise"]}
+{"id": "L14", "type": "lookup", "question": "How long is paid parental leave for the primary caregiver?", "source": ["leave.md", "Parental leave"], "facts": ["26 weeks"]}
+{"id": "I01", "type": "identifier", "question": "KB-3307", "source": ["product-faq.md", "Error codes"], "facts": ["rate limit"]}
+{"id": "I02", "type": "identifier", "question": "What does ERR-4012 mean?", "source": ["security.md", "Reporting incidents"], "facts": ["compliance check"]}
+{"id": "I03", "type": "identifier", "question": "SEV1 acknowledgement time", "source": ["oncall.md", "Response times"], "facts": ["5 minutes"]}
+{"id": "I04", "type": "identifier", "question": "I got KB-2040 when uploading", "source": ["product-faq.md", "Error codes"], "facts": ["could not be parsed"]}
+{"id": "I05", "type": "identifier", "question": "SEV2 page", "source": ["oncall.md", "Response times"], "facts": ["30 minutes"]}
+{"id": "P01", "type": "paraphrase", "question": "How long can a new father stay home after his baby arrives?", "source": ["leave.md", "Parental leave"], "facts": ["4 weeks"]}
+{"id": "P02", "type": "paraphrase", "question": "Can I roll my unused vacation into next year?", "source": ["leave.md", "Annual leave"], "facts": ["5 unused"]}
+{"id": "P03", "type": "paraphrase", "question": "Do I need a doctor's note when I'm ill?", "source": ["leave.md", "Sick leave"], "facts": ["medical certificate"]}
+{"id": "P04", "type": "paraphrase", "question": "Who has to sign off before I buy something costly?", "source": ["expenses.md", "Approval limits"], "facts": ["manager approval"]}
+{"id": "P05", "type": "paraphrase", "question": "Will the company pay for my dinner on a business trip?", "source": ["expenses.md", "Meals"], "facts": ["1500 rupees"]}
+{"id": "P06", "type": "paraphrase", "question": "My laptop was stolen, what now?", "source": ["security.md", "Devices"], "facts": ["24 hours"]}
+{"id": "P07", "type": "paraphrase", "question": "Can I spend a month working from Portugal?", "source": ["remote-work.md", "Working from another country"], "facts": ["30 days per year"]}
+{"id": "P08", "type": "paraphrase", "question": "What happens if the engineer on duty doesn't pick up an alert?", "source": ["oncall.md", "Escalation"], "facts": ["secondary"]}
+{"id": "P09", "type": "paraphrase", "question": "Is second-factor login mandatory?", "source": ["security.md", "Multi-factor authentication"], "facts": ["required"]}
+{"id": "P10", "type": "paraphrase", "question": "When can I reach the helpdesk?", "source": ["product-faq.md", "Support hours"], "facts": ["Monday to Friday"]}
+{"id": "U01", "type": "unanswerable", "question": "What is the dress code in the office?", "source": null, "facts": []}
+{"id": "U02", "type": "unanswerable", "question": "Who is the chief executive?", "source": null, "facts": []}
+{"id": "U03", "type": "unanswerable", "question": "How do stock options vest?", "source": null, "facts": []}
+{"id": "U04", "type": "unanswerable", "question": "Are pets allowed at work?", "source": null, "facts": []}
+{"id": "U05", "type": "unanswerable", "question": "What is the cafeteria menu on Fridays?", "source": null, "facts": []}
+{"id": "F01", "type": "followup", "history": [["user", "How many days of paid annual leave does an employee receive?"], ["assistant", "24 days [1]."]], "question": "And how many carry over?", "source": ["leave.md", "Annual leave"], "facts": ["5 unused"]}
+{"id": "F02", "type": "followup", "history": [["user", "How many users does the Starter plan include?"], ["assistant", "5 users [1]."]], "question": "What about Enterprise?", "source": ["product-faq.md", "Plans"], "facts": ["no user limit"]}
+{"id": "F03", "type": "followup", "history": [["user", "How quickly must a SEV1 page be acknowledged?"], ["assistant", "Within 5 minutes [1]."]], "question": "And if nobody does?", "source": ["oncall.md", "Escalation"], "facts": ["secondary"]}
+{"id": "F04", "type": "followup", "history": [["user", "What is the home office allowance?"], ["assistant", "25000 rupees [1]."]], "question": "How often can I use it?", "source": ["expenses.md", "Home office equipment"], "facts": ["3 years"]}
+{"id": "F05", "type": "followup", "history": [["user", "Is working from abroad allowed?"], ["assistant", "Yes, with approval [1]."]], "question": "For how long?", "source": ["remote-work.md", "Working from another country"], "facts": ["30 days per year"]}
+{"id": "F06", "type": "followup", "history": [["user", "How long is parental leave for the primary caregiver?"], ["assistant", "26 weeks [1]."]], "question": "And the secondary one?", "source": ["leave.md", "Parental leave"], "facts": ["4 weeks"]}

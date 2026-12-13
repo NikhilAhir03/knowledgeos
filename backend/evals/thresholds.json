@@ -1,0 +1,11 @@
+{
+  "note": "Minimums for the offline configuration (hash embedder, extractive answers). Set a little below the measured values so noise doesn't fail the build but a real regression does. Re-measure and raise them when you switch to real models.",
+  "minimums": {
+    "retrieval.hybrid.all.recall_at_k": 0.9,
+    "retrieval.hybrid.all.mrr": 0.8,
+    "retrieval.hybrid.lookup.hit_at_1": 0.95,
+    "retrieval.hybrid.identifier.recall_at_k": 1.0,
+    "retrieval.hybrid.followup.recall_at_k": 0.8,
+    "answers.false_abstention": 0.0
+  }
+}
