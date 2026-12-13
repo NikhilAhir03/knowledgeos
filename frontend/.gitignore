@@ -43,3 +43,6 @@ next-env.d.ts
 # playwright
 /test-results/
 /playwright-report/
+
+# Written locally by the Next.js dev server
+/AGENTS.md
