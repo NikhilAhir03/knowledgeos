@@ -1,0 +1,90 @@
+name: Evaluate with real models
+
+# Runs the 40-question evaluation with real embedding and chat models, so you can see
+# how the system actually performs. Start it by hand from the Actions tab.
+#
+# One-time setup, in the repository's Settings > Secrets and variables > Actions:
+#   Secrets:    EMBEDDING_API_KEY, LLM_API_KEY
+#   Variables:  EMBEDDING_MODEL (must return 1536-dimensional vectors), LLM_MODEL
+#   Optional variables: EMBEDDING_API_BASE, LLM_API_BASE (default: https://api.openai.com/v1)
+#
+# Any OpenAI-compatible provider works. Each run makes roughly 120 embedding calls'
+# worth of text and about 75 chat calls (40 answers, up to 35 judge verdicts).
+
+on:
+  workflow_dispatch:
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: knowledgeos
+          POSTGRES_PASSWORD: knowledgeos
+          POSTGRES_DB: knowledgeos
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U knowledgeos"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql+asyncpg://knowledgeos:knowledgeos@localhost:5432/knowledgeos
+      JWT_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
+      RATE_LIMIT_BACKEND: "off"
+      EMBEDDING_PROVIDER: openai
+      EMBEDDING_MODEL: ${{ vars.EMBEDDING_MODEL }}
+      EMBEDDING_API_KEY: ${{ secrets.EMBEDDING_API_KEY }}
+      EMBEDDING_API_BASE: ${{ vars.EMBEDDING_API_BASE || 'https://api.openai.com/v1' }}
+      LLM_PROVIDER: openai
+      LLM_MODEL: ${{ vars.LLM_MODEL }}
+      LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+      LLM_API_BASE: ${{ vars.LLM_API_BASE || 'https://api.openai.com/v1' }}
+
+    steps:
+      - name: Check that models are configured
+        working-directory: .
+        run: |
+          missing=""
+          [ -n "$EMBEDDING_MODEL" ] || missing="$missing variable:EMBEDDING_MODEL"
+          [ -n "$LLM_MODEL" ] || missing="$missing variable:LLM_MODEL"
+          [ -n "$EMBEDDING_API_KEY" ] || missing="$missing secret:EMBEDDING_API_KEY"
+          [ -n "$LLM_API_KEY" ] || missing="$missing secret:LLM_API_KEY"
+          if [ -n "$missing" ]; then
+            echo "::error::Not configured yet. Add these under Settings > Secrets and variables > Actions:$missing"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run the evaluation
+        run: |
+          alembic upgrade head
+          {
+            echo "## Evaluation with real models"
+            echo "Embedding model: \`$EMBEDDING_MODEL\`. Chat model and judge: \`$LLM_MODEL\`."
+            echo
+            python -m evals --judge --json report.json
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evaluation-report
+          path: backend/report.json

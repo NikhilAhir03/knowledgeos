@@ -17,6 +17,8 @@ export default defineConfig({
     baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
     // E2E_CHANNEL=chrome uses an installed Chrome instead of Playwright's download.
     channel: process.env.E2E_CHANNEL || undefined,
+    // For a stack behind a self-signed certificate (the production stack on localhost).
+    ignoreHTTPSErrors: process.env.E2E_IGNORE_HTTPS_ERRORS === "true",
     viewport: { width: 1440, height: 900 },
     trace: "retain-on-failure",
     screenshot: "only-on-failure",

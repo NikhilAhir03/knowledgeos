@@ -145,3 +145,67 @@ jobs:
             compose.log
             frontend/playwright-report
             frontend/test-results
+
+  # The production Compose file, for real: HTTPS in front, production settings, and
+  # nothing but the proxy reachable. Caddy issues itself a certificate for localhost.
+  production:
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start the production stack
+        run: |
+          printf 'JWT_SECRET=%s\nPOSTGRES_PASSWORD=%s\nSITE_ADDRESS=localhost\n' \
+            "$(openssl rand -hex 32)" "$(openssl rand -hex 16)" > .env
+          docker compose -f docker-compose.prod.yml up --build -d
+          timeout 240 sh -c 'until curl -kfsS https://localhost/login > /dev/null; do sleep 3; done'
+
+      - name: Only the proxy is reachable, and it insists on HTTPS
+        run: |
+          curl -sI http://localhost/login | grep -i '^location: https://localhost/login'
+          for port in 8000 3000 5432 6379; do
+            if curl -s --max-time 3 "http://localhost:$port" > /dev/null; then
+              echo "port $port is reachable from outside the stack" && exit 1
+            fi
+          done
+          # The API's own routes are not published through the proxy either.
+          test "$(curl -ks -o /dev/null -w '%{http_code}' https://localhost/metrics)" != "200"
+          test "$(curl -ks -o /dev/null -w '%{http_code}' https://localhost/api/v1/tenants/current)" != "200"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install test dependencies
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Browser tests over HTTPS
+        working-directory: frontend
+        env:
+          E2E_BASE_URL: https://localhost
+          E2E_IGNORE_HTTPS_ERRORS: "true"
+        run: npm run e2e
+
+      - name: Demo seed and quality report inside the production containers
+        run: |
+          docker compose -f docker-compose.prod.yml exec -T api python -m app.demo
+          docker compose -f docker-compose.prod.yml exec -T api python -m evals --check
+
+      - name: Collect logs
+        if: failure()
+        run: docker compose -f docker-compose.prod.yml logs --no-color > compose-prod.log
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: production-failure
+          path: |
+            compose-prod.log
+            frontend/playwright-report
+            frontend/test-results
