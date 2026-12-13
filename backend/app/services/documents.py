@@ -34,10 +34,27 @@ async def _find_by_hash(db: AsyncSession, tenant_id: uuid.UUID, sha256: str) -> 
 async def create_document(
     db: AsyncSession, *, auth: AuthContext, filename: str | None, data: bytes
 ) -> tuple[Document, bool]:
-    """Store an upload and queue it for ingestion. Returns ``(document, created)``.
+    """Store an upload and queue it for ingestion. Returns ``(document, created)``."""
+    return await store_document(
+        db, tenant_id=auth.tenant.id, uploaded_by_id=auth.user.id, filename=filename, data=data
+    )
 
-    Uploading bytes the tenant already has returns the existing document instead of
-    a duplicate, which also makes a retried upload request harmless.
+
+async def store_document(
+    db: AsyncSession,
+    *,
+    tenant_id: uuid.UUID,
+    uploaded_by_id: uuid.UUID | None,
+    filename: str | None,
+    data: bytes,
+    source_id: uuid.UUID | None = None,
+    external_id: str | None = None,
+    external_version: str | None = None,
+) -> tuple[Document, bool]:
+    """Store a file and queue it for ingestion. Returns ``(document, created)``.
+
+    Bytes the tenant already has return the existing document instead of a duplicate,
+    which also makes a retried upload request harmless.
     """
     if not data:
         raise DomainError("The file is empty.")
@@ -45,33 +62,36 @@ async def create_document(
     kind = detect_kind(filename, data)
     sha256 = hashlib.sha256(data).hexdigest()
 
-    existing = await _find_by_hash(db, auth.tenant.id, sha256)
+    existing = await _find_by_hash(db, tenant_id, sha256)
     if existing is not None:
         return existing, False
 
     # Content-addressed, so the key is derived, never taken from user input.
-    storage_key = f"{auth.tenant.id}/{sha256}"
+    storage_key = f"{tenant_id}/{sha256}"
     await get_storage().put(storage_key, data)
 
     document = Document(
-        tenant_id=auth.tenant.id,
-        uploaded_by_id=auth.user.id,
+        tenant_id=tenant_id,
+        uploaded_by_id=uploaded_by_id,
         filename=filename,
         kind=kind.value,
         size_bytes=len(data),
         sha256=sha256,
         storage_key=storage_key,
         status=DocumentStatus.PENDING,
+        source_id=source_id,
+        external_id=external_id,
+        external_version=external_version,
     )
     try:
         db.add(document)
         await db.flush()
         # Same transaction as the document: both exist after commit, or neither does.
-        queue.enqueue(db, tenant_id=auth.tenant.id, document_id=document.id)
+        queue.enqueue(db, tenant_id=tenant_id, document_id=document.id)
         await db.commit()
     except IntegrityError:  # a concurrent upload of the same bytes won the race
         await db.rollback()
-        existing = await _find_by_hash(db, auth.tenant.id, sha256)
+        existing = await _find_by_hash(db, tenant_id, sha256)
         if existing is None:
             raise
         return existing, False
@@ -108,9 +128,14 @@ async def delete_document(db: AsyncSession, *, auth: AuthContext, document_id: u
     document = await get_document(db, tenant_id=auth.tenant.id, document_id=document_id)
     if auth.role == Role.MEMBER and document.uploaded_by_id != auth.user.id:
         raise PermissionDeniedError("You can only delete documents you uploaded.")
-    storage_key = document.storage_key
+    await remove_document(db, document)
+
+
+async def remove_document(db: AsyncSession, document: Document) -> None:
+    """Delete a document row, everything derived from it, and its stored file."""
+    storage_key, tenant_id = document.storage_key, document.tenant_id
     await db.delete(document)  # chunks and jobs go with it (ON DELETE CASCADE)
-    await bump_corpus_version(db, auth.tenant.id)
+    await bump_corpus_version(db, tenant_id)
     await db.commit()
     await get_storage().delete(storage_key)
 

@@ -109,6 +109,15 @@ class Settings(BaseSettings):
     # racing to refresh at the same moment would otherwise look like token theft.
     refresh_reuse_grace_seconds: int = Field(default=10, ge=0)
 
+    # --- Connections (Google Drive, Notion) --------------------------------------
+    # Encrypts stored connection credentials. A Fernet key:
+    #   python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+    # If unset, a key is derived from JWT_SECRET, which means rotating JWT_SECRET would
+    # make saved credentials unreadable. Set this in production.
+    connector_encryption_key: str | None = None
+    sync_lease_seconds: int = Field(default=900, ge=1)
+    sync_max_items: int = Field(default=500, ge=1)
+
     # --- Observability ----------------------------------------------------------
     log_format: Literal["text", "json"] = "text"
     # If set, GET /metrics requires "Authorization: Bearer <token>".

@@ -97,7 +97,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             <NavLink href="/documents">Documents</NavLink>
             <NavLink href="/members">Members</NavLink>
             {(me.data?.role === "owner" || me.data?.role === "admin") && (
-              <NavLink href="/usage">Usage</NavLink>
+              <>
+                <NavLink href="/connections">Connections</NavLink>
+                <NavLink href="/usage">Usage</NavLink>
+              </>
             )}
           </Suspense>
         </div>

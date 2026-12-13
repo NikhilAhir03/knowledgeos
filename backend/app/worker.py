@@ -14,6 +14,7 @@ import signal
 import socket
 import uuid
 
+from app.connectors import sync
 from app.core.config import get_settings
 from app.core.http import ProviderError
 from app.core.observability import configure_logging
@@ -73,7 +74,8 @@ async def _loop(worker_id: str, stop: asyncio.Event) -> None:
     poll = get_settings().worker_poll_seconds
     while not stop.is_set():
         try:
-            worked = await run_once(worker_id)
+            # Ingestion first: it is what people are waiting on. Then any due sync.
+            worked = await run_once(worker_id) or await sync.run_once(worker_id)
         except Exception:
             logger.exception("worker loop error; backing off")  # e.g. database down
             worked = False

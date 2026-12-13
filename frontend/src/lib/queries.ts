@@ -12,6 +12,7 @@ export const keys = {
   documents: ["documents"] as const,
   members: ["members"] as const,
   usage: ["usage"] as const,
+  sources: ["sources"] as const,
 };
 
 export function useMe() {

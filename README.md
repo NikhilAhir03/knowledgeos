@@ -3,9 +3,8 @@
 A multi-tenant RAG platform: organizations sign up, upload their documents, and get an
 assistant that answers from those documents with citations. Built in eight weekly milestones.
 
-**Status: complete.** All eight milestones are built, with one item cut (third-party
-connectors; see "Known gaps"). It runs fully offline out of the box, and switches to real
-models with a few environment variables.
+**Status: complete.** All eight milestones are built. It runs fully offline out of the box, and
+switches to real models with a few environment variables.
 
 ![Signing in, asking three questions and following their citations](docs/demo.gif)
 
@@ -25,6 +24,9 @@ models with a few environment variables.
 - **A web app** (Next.js): sign-in, documents with live ingestion status, streaming chat where
   each citation highlights its source passage, conversation history, members, and a usage page.
   The browser never holds an API token.
+- **Connections.** Google Drive folders and Notion workspaces sync into an organization's
+  documents: new items are imported, changed ones replaced, deleted ones removed, and
+  unchanged ones left alone. On demand or on a schedule.
 - **Measured quality.** A 40-question evaluation set runs through the real pipeline and fails
   the build if retrieval gets worse. Follow-up questions are rewritten into standalone queries.
 - **Cost control.** Every answer records its model, tokens, latency and cost. Repeated
@@ -36,8 +38,9 @@ models with a few environment variables.
   session, sign-out is enforced server-side, and sign-in, chat and uploads are rate limited.
 - **Operations.** Prometheus metrics, JSON logs, health checks, a production Compose file with
   HTTPS, and a deployment guide.
-- **Tests.** 193 backend tests against real Postgres, pgvector and Redis; 11 frontend unit
-  tests; and a 15-step browser journey. CI runs all three.
+- **Tests.** 211 backend tests against real Postgres, pgvector and Redis; 11 frontend unit
+  tests; and a 16-step browser journey. CI runs all of them, and runs the journey a second
+  time against the production stack behind HTTPS.
 
 ## Quick start
 
@@ -160,6 +163,10 @@ needs `Authorization: Bearer <access token>`.
 | POST | `/chat` | signed in | Ask a question; the response is an event stream |
 | GET | `/conversations` | signed in | Your conversations |
 | GET | `/conversations/{id}` | signed in | One conversation with its messages and citations |
+| GET | `/sources` | owner, admin | Connections and the state of their last sync |
+| POST | `/sources` | owner, admin | Connect Google Drive or Notion; the first sync starts at once |
+| POST | `/sources/{id}/sync` | owner, admin | Sync now |
+| DELETE | `/sources/{id}` | owner, admin | Disconnect; imported documents stay |
 | GET | `/usage/summary` | owner, admin | Questions, tokens, cost, cache hits and latency (`days`) |
 | POST | `/auth/logout` | anyone | End the session a refresh token belongs to |
 
@@ -241,6 +248,28 @@ copies of it.
 
 **Uploads are content-addressed.** A file is stored under its SHA-256, never under a
 client-supplied name, which rules out path traversal and makes duplicate uploads free.
+
+### Connections
+
+**A sync does the minimum.** It compares what the service has now with what was imported
+before, by item id and version, and only fetches what is new or changed. An unchanged page is
+not downloaded, re-chunked or re-embedded, which is what keeps syncing a large folder cheap.
+A changed one is replaced whole, and one deleted at the source is deleted here.
+
+**One bad item never stops a sync.** A page that isn't shared with the integration, a file
+over the size limit, or a corrupt PDF is listed as skipped, with the reason, and tried again
+next time. A failure of the whole connection (a revoked token, say) is recorded and shown,
+and waits to be asked again instead of retrying in a loop.
+
+**Narrow access, by construction.** Notion uses an internal integration token, which can read
+only the pages someone shares with it. Google Drive uses a service account with the read-only
+scope, which can read only the folder shared with it. Neither involves a person's own login.
+
+**Credentials are encrypted before they are stored**, and no API response has a field for
+them. The form clears the secret the moment it is submitted.
+
+**The sync queue is three columns.** A request time and a lease on the source row itself, with
+the same `SKIP LOCKED` claim and expiring lease as the ingestion queue. No new table, no broker.
 
 ### Retrieval and answers
 
@@ -361,14 +390,18 @@ forty jobs on real row locks.
 
 ## Known gaps
 
-- **No third-party connectors.** Google Drive and Notion sync were on the original plan and
-  were cut: they need OAuth applications and live APIs that could not be exercised while
-  building this, and untested sync code is worse than none. Documents arrive by upload.
-- **Never run against live model APIs.** The provider clients are tested against a fake
-  server only. Expect to fix something on first contact with a real one.
-- **The production Compose file and Caddy config have not been run.** CI builds both images
-  and runs the browser journey against the development stack, so the images and the app are
-  proven; the HTTPS front and the production settings are validated but not exercised.
+- **Never run against the real services.** No live model API, and no real Notion workspace or
+  Google Drive, has been called. The model clients and both connectors are tested against fake
+  servers built from the services' documentation. Expect to fix something on first contact.
+  The "Evaluate with real models" workflow exists to test the model side in one click, once
+  you add your keys to the repository.
+- **The production stack has only run in CI.** There it runs for real: HTTPS in front, only the
+  proxy reachable, the full browser journey. But that is one machine, a self-issued certificate
+  for `localhost`, and no real domain. A deployment with a public name and a real certificate
+  has not been done.
+- Connections cover Google Docs, PDFs, Word, Markdown and text files in Drive, and pages in
+  Notion. Sheets, Slides and Notion databases-as-tables are not imported. Up to 500 items per
+  connection by default (`SYNC_MAX_ITEMS`).
 - The evaluation numbers are from the offline stand-ins on a small corpus. Re-measure with the
   models you will use, then raise the thresholds.
 - Token counts are estimated (words plus punctuation) unless the provider reports usage.
@@ -399,6 +432,7 @@ backend/
     models/                identity + sessions, knowledge, chat, usage + answer cache
     services/              identity, documents, usage
     ingestion/             parsers, chunker, embeddings, queue, pipeline
+    connectors/            Google Drive, Notion, and the incremental sync
     retrieval/             hybrid search + RRF, reranker, retrieve()
     chat/                  prompt, generators + routing, rewriting, cache, citations
     api/                   dependencies and thin HTTP routes
@@ -432,5 +466,5 @@ docs/WRITEUP.md            what was built, why, and what was measured
 | 4 | **Done.** Next.js app: sign-in, upload, chat with clickable citations, history, members |
 | 5 | **Done.** Evaluation harness gated in CI, optional LLM judge, query rewriting |
 | 6 | **Done.** Usage and cost records, answer cache, fast/strong model routing |
-| 7 | **Done, except connectors (cut).** Row-level security, token rotation, rate limiting |
+| 7 | **Done.** Connectors (Google Drive, Notion), row-level security, token rotation, rate limiting |
 | 8 | **Done.** Metrics, JSON logs, production Compose + guide, browser tests in CI, demo, write-up |

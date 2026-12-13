@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from app.api.routes import auth, chat, documents, health, tenants, usage
+from app.api.routes import auth, chat, documents, health, sources, tenants, usage
 from app.core.config import get_settings
 from app.core.errors import AuthError, DomainError
 from app.core.observability import HTTP_DURATION, HTTP_REQUESTS, configure_logging
@@ -108,7 +108,14 @@ def create_app() -> FastAPI:
         )
 
     app.include_router(health.router)
-    for router in (auth.router, tenants.router, documents.router, chat.router, usage.router):
+    for router in (
+        auth.router,
+        tenants.router,
+        documents.router,
+        sources.router,
+        chat.router,
+        usage.router,
+    ):
         app.include_router(router, prefix="/api/v1")
     return app
 

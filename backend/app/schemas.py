@@ -206,3 +206,34 @@ class UsageSummary(BaseModel):
     totals: UsageTotals
     by_day: list[UsageByDay]
     by_model: list[UsageByModel]
+
+
+# --- Connections --------------------------------------------------------------
+
+
+class SourceCreate(BaseModel):
+    kind: Literal["google_drive", "notion"]
+    name: Name
+    # google_drive: {"folder_id": "..."}. notion: {} (it reads every page shared with it).
+    config: dict[str, Any] = Field(default_factory=dict)
+    # google_drive: {"service_account": {...the key file...}}. notion: {"token": "..."}.
+    credentials: dict[str, Any]
+    # Sync automatically this often (15 minutes to a week). Omit for manual only.
+    sync_interval_minutes: int | None = Field(default=None, ge=15, le=10080)
+
+
+class SourceOut(BaseModel):
+    """A connection as the API shows it. There is deliberately no credentials field."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    kind: str
+    name: str
+    config: dict[str, Any]
+    sync_interval_minutes: int | None
+    sync_requested_at: datetime | None
+    last_synced_at: datetime | None
+    last_error: str | None
+    last_result: dict[str, Any] | None
+    created_at: datetime

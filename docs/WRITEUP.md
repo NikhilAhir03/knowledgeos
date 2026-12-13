@@ -78,10 +78,11 @@ is for, and the first thing to re-measure after switching one in.
 
 ## How it was verified
 
-- 193 backend tests against real Postgres, pgvector and Redis, including eight concurrent
+- 211 backend tests against real Postgres, pgvector and Redis, including eight concurrent
   workers competing for forty jobs on real row locks.
 - 11 frontend unit tests, including a stream parser tested by splitting its input at every byte.
-- A 15-step browser journey in Chrome, from creating an organization to signing out.
+- A 16-step browser journey, from creating an organization to signing out, run in CI against
+  both the development stack and the production stack behind HTTPS.
 - Deliberate sabotage: eighteen times, a guarantee (a tenant filter, a row lock, lease
   ownership, citation validation, cache scope, token reuse, a rate limit, query rewriting) was
   broken on purpose to confirm that a test, or the database, catches it.
@@ -92,26 +93,28 @@ redesign of how the chat screen holds its state.
 
 ## What I would do next
 
-1. Run the evaluation with real embedding and chat models, and tune chunk size, retrieval depth
-   and the routing rules against the numbers.
-2. Add a reranker and measure whether it earns its latency.
-3. Build connectors (Google Drive, Notion) with incremental sync, which were cut from this version.
+1. Run the evaluation with real embedding and chat models (there is a one-click workflow for
+   it), and tune chunk size, retrieval depth and the routing rules against the numbers.
+2. Connect a real Notion workspace and a real Drive folder, and fix whatever the fake servers
+   didn't predict.
+3. Add a reranker and measure whether it earns its latency.
 4. Move uploads to object storage and Postgres to a managed service.
 5. Add OCR for scanned documents, and Markdown rendering for answers.
 
 ## What has not been proven
 
-No live model API has been called: the provider clients are tested against a fake server. The
-production Compose file and its HTTPS proxy are validated but have not been run. Everything
-else is exercised in CI, which builds both Docker images, starts the stack, and walks through
-the product in a browser on every push.
+No real outside service has been called: not a model API, not Notion, not Google Drive. Their
+clients are tested against fake servers written from the services' documentation. The
+production stack runs in CI behind HTTPS with the full browser journey, but on one machine
+with a self-issued certificate, not on a public domain. Everything else is exercised on every
+push.
 
 ## Resume lines
 
 Pick the ones you can talk about for five minutes each.
 
 - Built a multi-tenant RAG platform (FastAPI, Postgres + pgvector, Next.js) with streaming,
-  citation-grounded answers; 190+ integration tests against real Postgres and Redis.
+  citation-grounded answers; 200+ integration tests against real Postgres and Redis.
 - Enforced tenant isolation at two layers, application filters and Postgres row-level
   security, and verified the database layer holds when the application layer is removed.
 - Designed a crash-safe ingestion queue on Postgres (`SKIP LOCKED`, leases, fencing, backoff,
@@ -120,6 +123,8 @@ Pick the ones you can talk about for five minutes each.
   follow-up recall from 0.50 to 1.00 on the evaluation set.
 - Implemented hybrid retrieval (vector + full-text, reciprocal rank fusion), improving MRR
   from 0.81 (vector only) to 0.86 on the evaluation set.
+- Built Google Drive and Notion connectors with incremental sync (only changed items are
+  re-fetched and re-embedded) and encrypted credentials.
 - Added per-answer cost and latency tracking, a self-invalidating answer cache, and
   fast/strong model routing.
 - Hardened sessions with httpOnly-cookie tokens, refresh-token rotation with reuse detection,

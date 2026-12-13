@@ -9,6 +9,7 @@ from app.models.knowledge import (
     DocumentStatus,
     IngestionJob,
     JobStatus,
+    Source,
 )
 from app.models.ops import AnswerCache, UsageEvent
 
@@ -27,6 +28,7 @@ __all__ = [
     "MessageRole",
     "RefreshSession",
     "Role",
+    "Source",
     "Tenant",
     "UsageEvent",
     "User",

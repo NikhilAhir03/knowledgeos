@@ -115,3 +115,22 @@ export interface UsageSummary {
     cost_usd: number;
   }[];
 }
+
+export interface SourceRecord {
+  id: string;
+  kind: "google_drive" | "notion";
+  name: string;
+  config: Record<string, unknown>;
+  sync_interval_minutes: number | null;
+  /** Set while a sync is waiting or running. */
+  sync_requested_at: string | null;
+  last_synced_at: string | null;
+  last_error: string | null;
+  last_result: {
+    added: number;
+    updated: number;
+    removed: number;
+    unchanged: number;
+    skipped: string[];
+  } | null;
+}

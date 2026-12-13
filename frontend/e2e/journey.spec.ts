@@ -202,6 +202,20 @@ test("admins can see what answering has cost", async () => {
   await expect(page.getByRole("cell", { name: "Saved answer" })).toBeVisible();
 });
 
+test("admins can open Connections, and a malformed key is caught before it is sent", async () => {
+  await sidebar().getByRole("link", { name: "Connections" }).click();
+  await page.waitForURL("**/connections");
+  await expect(page.getByText("Nothing is connected yet")).toBeVisible();
+
+  await field(page, "Where the documents are").selectOption("google_drive");
+  await field(page, "Name for this connection").fill("Shared drive");
+  await field(page, "Folder ID").fill("folder-123");
+  await field(page, "Service account key").fill("this is not json");
+  await page.getByRole("button", { name: "Connect and sync" }).click();
+  await expect(visible(page.locator("p[role=alert]"))).toContainText("isn't valid JSON");
+  await expect(page.getByText("Nothing is connected yet")).toBeVisible(); // nothing was created
+});
+
 test("deleting a document asks first", async () => {
   await page.goto("/documents");
   await page.getByRole("button", { name: "Delete remote-work.pdf" }).click();

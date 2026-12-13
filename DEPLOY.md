@@ -4,9 +4,10 @@ This describes one honest, small deployment: a single Linux machine running ever
 Docker, with HTTPS. It suits a demo, a pilot, or a small team. The last section says what to
 change before depending on it for more than that.
 
-The images themselves are built and tested in CI on every push. `docker-compose.prod.yml`
-and the Caddyfile, though, have **not** been run end to end by their author. Expect to fix
-something on the first deploy.
+CI starts this exact stack on every push, with HTTPS, and runs the whole browser journey
+against it. What CI cannot cover is a real domain: there the certificate comes from Let's
+Encrypt instead of being self-issued for `localhost`. Treat the first deployment to a public
+name as a test.
 
 ## What you need
 
@@ -23,6 +24,7 @@ something on the first deploy.
    JWT_SECRET=<python3 -c "import secrets; print(secrets.token_urlsafe(48))">
    POSTGRES_PASSWORD=<a long random string; letters and digits only, it goes in a URL>
    SITE_ADDRESS=knowledge.example.com
+   CONNECTOR_ENCRYPTION_KEY=<python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())">
 
    EMBEDDING_PROVIDER=openai
    EMBEDDING_MODEL=<a model that returns 1536-dimensional vectors>
