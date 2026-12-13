@@ -364,9 +364,11 @@ forty jobs on real row locks.
 - **No third-party connectors.** Google Drive and Notion sync were on the original plan and
   were cut: they need OAuth applications and live APIs that could not be exercised while
   building this, and untested sync code is worse than none. Documents arrive by upload.
-- **Never run against live model APIs, and the Docker images were never built**, in the
-  environment this was written in. The provider clients are tested against a fake server; the
-  Compose files pass `docker compose config`. Expect to fix something on first contact.
+- **Never run against live model APIs.** The provider clients are tested against a fake
+  server only. Expect to fix something on first contact with a real one.
+- **The production Compose file and Caddy config have not been run.** CI builds both images
+  and runs the browser journey against the development stack, so the images and the app are
+  proven; the HTTPS front and the production settings are validated but not exercised.
 - The evaluation numbers are from the offline stand-ins on a small corpus. Re-measure with the
   models you will use, then raise the thresholds.
 - Token counts are estimated (words plus punctuation) unless the provider reports usage.

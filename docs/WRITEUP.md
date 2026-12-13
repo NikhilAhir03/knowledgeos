@@ -101,9 +101,10 @@ redesign of how the chat screen holds its state.
 
 ## What has not been proven
 
-No live model API was called and no Docker image was built while writing this. The provider
-clients are tested against a fake server, and the Compose files are validated but not run. The
-first real deployment should be treated as a test.
+No live model API has been called: the provider clients are tested against a fake server. The
+production Compose file and its HTTPS proxy are validated but have not been run. Everything
+else is exercised in CI, which builds both Docker images, starts the stack, and walks through
+the product in a browser on every push.
 
 ## Resume lines
 

@@ -4,8 +4,9 @@ This describes one honest, small deployment: a single Linux machine running ever
 Docker, with HTTPS. It suits a demo, a pilot, or a small team. The last section says what to
 change before depending on it for more than that.
 
-`docker-compose.prod.yml` and the Caddyfile were written carefully but have **not** been run
-end to end by their author. Expect to fix something on the first deploy.
+The images themselves are built and tested in CI on every push. `docker-compose.prod.yml`
+and the Caddyfile, though, have **not** been run end to end by their author. Expect to fix
+something on the first deploy.
 
 ## What you need
 
