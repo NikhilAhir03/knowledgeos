@@ -1,7 +1,7 @@
 # KnowledgeOS
 
 A multi-tenant RAG platform: organizations sign up, upload their documents, and get an
-assistant that answers from those documents with citations. Built in eight weekly milestones.
+assistant that answers from those documents with citations. Built in eight milestones.
 
 **Status: complete.** All eight milestones are built. It runs fully offline out of the box, and
 switches to real models with a few environment variables.
@@ -458,7 +458,7 @@ docs/WRITEUP.md            what was built, why, and what was measured
 
 ## Roadmap
 
-| Week | Milestone |
+| # | Milestone |
 |---|---|
 | 1 | **Done.** API, auth, tenants, migrations, tests, CI |
 | 2 | **Done.** Upload, job queue, workers, parsing, chunking, embeddings in pgvector |
